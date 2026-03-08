@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>키위월드 (Kiwi World)</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #2c3e50;
+            font-family: sans-serif;
+        }
+
+        #introScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        #introScreen h1 {
+            font-size: 6rem;
+            color: #8bc34a;
+            text-shadow: 0 0 20px #8bc34a;
+        }
+
+        #chatBox {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 350px;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        #messages {
+            height: 200px;
+            overflow-y: auto;
+            margin-bottom: 5px;
+            font-size: 14px;
+            text-shadow: 1px 1px 0 #000;
+            color: white;
+        }
+
+        #chatForm {
+            margin: 0;
+        }
+
+        /* 폼 여백 제거 */
+        /* 평소엔 투명인간(hidden) 상태로 둠 */
+        #chatInput {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: 1px solid #555;
+            padding: 8px;
+            outline: none;
+            font-family: sans-serif;
+            visibility: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+        }
+
+        /* 로그인 전용 UI 디자인 */
+        #loginScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        #loginScreen h1 {
+            font-size: 5rem;
+            color: #8bc34a;
+            margin-bottom: 20px;
+        }
+
+        .login-box {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            color: white;
+        }
+
+        .char-btn {
+            background: #34495e;
+            color: white;
+            border: 2px solid transparent;
+            padding: 10px;
+            margin: 5px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .char-btn.selected {
+            border-color: #8bc34a;
+            background: #27ae60;
+        }
+
+        #startGameBtn {
+            margin-top: 20px;
+            padding: 15px 30px;
+            background: #e67e22;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #startGameBtn:hover {
+            background: #d35400;
+        }
+
+        /* --- 새로 추가된 UI 오버레이 디자인 --- */
+        #uiOverlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+        }
+
+        .panel {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+
+        .panel h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #ffeb3b;
+        }
+
+        #playersUl {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 14px;
+        }
+
+        #playersUl li {
+            margin-bottom: 5px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 3px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        #playersUl li:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        #adminPanel button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            margin: 2px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        #adminPanel button:hover {
+            background: #c0392b;
+        }
+
+        /* --- 환경 설정 UI --- */
+        #settingsIcon {
+            position: absolute;
+            top: 20px;
+            right: 250px;
+            /* UI 오버레이 왼쪽 쯤에 배치 */
+            font-size: 30px;
+            cursor: pointer;
+            z-index: 50;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        #settingsIcon:hover {
+            transform: scale(1.2) rotate(45deg);
+        }
+
+        #settingsPanel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 320px;
+            z-index: 100;
+            display: none;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 2px solid #34495e;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            pointer-events: auto;
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+            font-size: 16px;
+        }
+
+        .settings-row input[type="range"] {
+            width: 120px;
+            pointer-events: auto;
+        }
+
+        .settings-row input[type="checkbox"] {
+            pointer-events: auto;
+        }
+
+        #btnResetData {
+            width: 100%;
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 15px;
+            pointer-events: auto;
+        }
+
+        #btnResetData:hover {
+            background: #e74c3c;
+        }
+
+        /* --- 격투장 캐릭터 선택 UI --- */
+        #arenaCharSelect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 500px;
+            background: rgba(44, 62, 80, 0.95);
+            border: 3px solid #e74c3c;
+            padding: 30px;
+            text-align: center;
+            display: none;
+            z-index: 150;
+            pointer-events: auto;
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(231, 76, 60, 0.5);
+        }
+
+        #arenaCharSelect h2 {
+            margin-top: 0;
+            color: white;
+            text-shadow: 2px 2px 0 #c0392b;
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #8bc34a;
+            border-radius: 10px;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        #minimapCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 내 정보 UI */
+        #myInfoPanel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 50;
+        }
+
+        #inventoryList {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #bdc3c7;
+        }
+
+        #shopPanel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #555;
+            padding: 20px;
+            display: none;
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        #shopPanel ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #shopPanel li {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        #shopPanel button {
+            margin: 5px;
+            padding: 10px;
+            cursor: pointer;
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            pointer-events: auto;
+        }
+
+        #shopPanel button:hover {
+            background-color: #e67e22;
+        }
+
+        .close-btn {
+            background: #c0392b !important;
+            float: right;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 로그인 화면 UI -->
+    <div id="loginScreen">
+        <h1>KIWI WORLD</h1>
+        <div class="login-box">
+            <h2>접속하기</h2>
+            <input type="text" id="playerNameInput" placeholder="닉네임을 입력하세요"
+                style="font-size:20px; padding:10px; width:80%; margin-bottom:15px; text-align:center;">
+            <h3>캐릭터 선택</h3>
+            <div id="charSelectContainer"
+                style="display:flex; flex-wrap:wrap; justify-content:center; max-width:400px; gap:5px;">
+                <button class="char-btn selected" onclick="selectChar('키위', this)">🥝 키위</button>
+                <button class="char-btn" onclick="selectChar('알파카', this)">🦙 알파카</button>
+                <button class="char-btn" onclick="selectChar('푸른 아홀로틀', this)">🦎 아홀로틀</button>
+                <button class="char-btn" onclick="selectChar('쿼카', this)">🐹 쿼카</button>
+                <button class="char-btn" onclick="selectChar('대파', this)">🥬 대파</button>
+                <button class="char-btn" onclick="selectChar('김고질라', this)">🦖 김고질라</button>
+                <button class="char-btn" onclick="selectChar('푸딩', this)">🍮 푸딩</button>
+                <button class="char-btn" onclick="selectChar('인간', this)">🧍 인간</button>
+            </div>
+            <button id="startGameBtn" onclick="submitLogin()">게임 시작</button>
+        </div>
+    </div>
+
+    <div id="introScreen" style="display:none;">
+        <h1>KIWI WORLD</h1>
+    </div>
+
+    <!-- 상점 패널 -->
+    <div id="shopPanel" class="panel">
+        <button class="close-btn" onclick="document.getElementById('shopPanel').style.display='none'">X</button>
+        <h3>🐹 쿼카 상점</h3>
+        <ul>
+            <li><span>밀 씨앗 (30KC)</span> <button onclick="buyItem('밀 씨앗')">구매</button></li>
+            <li><span>마력 토마토 씨앗 (200KC)</span> <button onclick="buyItem('마력 토마토 씨앗')">구매</button></li>
+            <li><span>식인 식물 씨앗 (3000KC)</span> <button onclick="buyItem('식인 식물 씨앗')">구매</button></li>
+            <li>
+                <hr>
+            </li>
+            <li><span>낡은 열쇠 (1만KC)</span> <button onclick="buyItem('낡은 열쇠')">구매</button></li>
+            <li><span>티타늄 모터 괭이 (1000KC)</span> <button onclick="buyItem('티타늄 모터 괭이')">구매</button></li>
+            <li><span>알루미늄 빠따 (2000KC)</span> <button onclick="buyItem('알루미늄 빠따')">구매</button></li>
+            <li><span>EMP 수류탄 (5000KC)</span> <button onclick="buyItem('EMP 수류탄')">구매</button></li>
+        </ul>
+        <p style="font-size: 12px; color: #95a5a6; margin-top: 10px;">[소문 1] "안 사면... 밤길 조심하는 게 좋을 거야. 찡긋."</p>
+    </div>
+
+    <!-- 카지노 패널 -->
+    <div id="casinoPanel" class="panel"
+        style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:250px; z-index:100;">
+        <button class="close-btn" onclick="document.getElementById('casinoPanel').style.display='none'">X</button>
+        <h3>🎰 카지노 슬롯머신</h3>
+        <div id="slotDisplay" style="font-size: 30px; letter-spacing: 15px; text-align: center; margin: 10px 0;">❓❓❓
+        </div>
+        <div style="text-align:center;">
+            <input type="number" id="betAmount" value="10" min="1" style="width:50px;"> KC
+            <button onclick="spinSlot()"
+                style="background:#f1c40f; color:black; font-weight:bold; border:none; padding:5px 10px; cursor:pointer;">스핀!</button>
+        </div>
+        <p style="font-size: 11px; color:#bdc3c7; margin-top:10px;">[소문 5] "카지노 화장실 3번째 칸 열지마. 지하 소리 들려."</p>
+    </div>
+
+    <div id="myInfoPanel" class="panel">
+        <h3>💰 내 지갑</h3>
+        <div id="myStatus">KC: 0 | 팔로워: 0</div>
+        <div id="inventoryList">인벤토리가 비어 있습니다.</div>
+    </div>
+
+    <!-- 우측 상단 UI -->
+    <div id="settingsIcon" onclick="toggleSettings('settingsPanel')">⚙️</div>
+
+    <div id="uiOverlay">
+        <div id="playerList" class="panel">
+            <h3>👥 플레이어 리스트 (클릭: 친추)</h3>
+            <ul id="players" style="list-style: none; padding: 0;"></ul>
+            <div style="margin-top:10px; border-top: 1px solid #555; padding-top: 5px;">
+                팔로워: <span id="myFollowers">0</span>명<br>
+                내 친구: <span id="myFriends">0</span>명
+            </div>
+        </div>
+
+        <div id="adminPanel" class="panel" style="display: none;">
+            <h3>👑 관리자 패널</h3>
+            <input type="text" id="adminTarget" placeholder="유저 닉네임" style="margin-bottom:5px; width:90%;">
+            <br>
+            <button onclick="sendAdminAction('ban')">차단</button>
+            <button onclick="sendAdminAction('unban')">해제</button>
+            <button onclick="sendAdminAction('money')">돈(KC)</button>
+            <button onclick="sendAdminAction('grantAdmin')">권한 위임</button>
+        </div>
+    </div>
+
+    <!-- 환경설정 패널 -->
+    <div id="settingsPanel" class="panel">
+        <button class="close-btn" onclick="document.getElementById('settingsPanel').style.display='none'">X</button>
+        <h3 style="color: #3498db;">⚙️ 환경 설정</h3>
+
+        <div class="settings-row">
+            <span>BGM 재생</span>
+            <input type="checkbox" id="bgmToggle" checked onchange="updateAudioSettings()">
+        </div>
+        <div class="settings-row">
+            <span>BGM 볼륨</span>
+            <input type="range" id="bgmVolume" min="0" max="1" step="0.1" value="0.2" onchange="updateAudioSettings()">
+        </div>
+        <hr style="border-color: #555;">
+        <div class="settings-row">
+            <span>효과음 (SFX)</span>
+            <input type="checkbox" id="sfxToggle" checked onchange="updateAudioSettings()">
+        </div>
+        <div class="settings-row">
+            <span>SFX 볼륨</span>
+            <input type="range" id="sfxVolume" min="0" max="1" step="0.1" value="0.5" onchange="updateAudioSettings()">
+        </div>
+        <hr style="border-color: #555;">
+        <button id="btnResetData" onclick="confirmResetData()">데이터 초기화 (경고!)</button>
+    </div>
+
+    <!-- 우측 하단 미니맵 -->
+    <div id="minimap">
+        <canvas id="minimapCanvas" width="150" height="150"></canvas>
+    </div>
+
+    <!-- 격투장 진입 시 캐릭터 선택 UI -->
+    <div id="arenaCharSelect">
+        <h2>⚔️ 투기장 참전 ⚔️</h2>
+        <p style="color: #bdc3c7;">싸울 캐릭터를 다시 선택하세요!</p>
+        <div id="arenaCharWrap" style="display: flex; flex-wrap: wrap; justify-content: center;">
+            <!-- mainSelect 로직처럼 JS로 버튼 생성 -->
+            <!-- 하드코딩 버튼으로 대체 -->
+            <button class="char-btn" onclick="selectArenaChar('고죠 사토루')">고죠 🤞</button>
+            <button class="char-btn" onclick="selectArenaChar('료멘 스쿠나')">스쿠나 ⛩️</button>
+            <button class="char-btn" onclick="selectArenaChar('키위')">키위 🥝</button>
+        </div>
+        <button id="btnStartArena"
+            style="margin-top:20px; font-size:24px; padding:15px; width:100%; background:#c0392b; color:white; border:none; border-radius:10px; cursor:pointer;"
+            onclick="startArenaConfirm()">입장 확정</button>
+    </div>
+
+    <div id="chatBox">
+        <div id="messages"></div>
+        <form id="chatForm">
+            <input type="text" id="chatInput" autocomplete="off" placeholder="엔터(Enter)로 전송">
+        </form>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="game.js"></script>
+
+    <script>
+        // --- 로그인 폼 로직 ---
+        let selectedCharacter = "키위";
+
+        function selectChar(charName, btnElem) {
+            selectedCharacter = charName;
+            document.querySelectorAll('.char-btn').forEach(btn => btn.classList.remove('selected'));
+            btnElem.classList.add('selected');
+        }
+
+        function submitLogin() {
+            let name = document.getElementById('playerNameInput').value.trim();
+            if (!name) { alert("닉네임을 입력해주세요!"); return; }
+
+            document.getElementById('loginScreen').style.display = 'none';
+
+            // 로고 애니메이션 재생 후 게임 진입
+            const intro = document.getElementById('introScreen');
+            intro.style.display = 'flex';
+            intro.style.opacity = 1;
+
+            setTimeout(() => {
+                intro.style.opacity = 0;
+                setTimeout(() => {
+                    intro.style.display = 'none';
+                    // game.js 에 있는 로그인 브릿지 함수 호출
+                    startGameFromUI(name, selectedCharacter);
+                }, 500);
+            }, 1000);
+        }
+
+        // 로컬스토리지 자동 완성
+        let savedName = localStorage.getItem('kiwi_name');
+        if (savedName) document.getElementById('playerNameInput').value = savedName;
+
+        // 관리자 명령어 브릿지
+        function sendAdminAction(action) {
+            const targetName = document.getElementById('adminTarget').value.trim();
+            if (targetName) {
+                // socket은 game.js에서 전역 변수로 쓰임
+                socket.emit('adminAction', { action, targetName });
+            } else {
+                alert('대상의 닉네임을 입력하세요!');
+            }
+        }
+
+        // 상점 구매 브릿지
+        function buyItem(itemName) {
+            socket.emit('buyItem', itemName);
+        }
+
+        // 카지노 슬핀 브릿지
+        function spinSlot() {
+            let bet = parseInt(document.getElementById('betAmount').value) || 0;
+            if (bet > 0) socket.emit('spinSlot', bet);
+        }
+
+        function toggleSettings(id) {
+            let el = document.getElementById(id);
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function updateAudioSettings() {
+            let bToggle = document.getElementById('bgmToggle').checked;
+            let bVol = parseFloat(document.getElementById('bgmVolume').value);
+            let sToggle = document.getElementById('sfxToggle').checked;
+            let sVol = parseFloat(document.getElementById('sfxVolume').value);
+
+            if (window.updateGameAudioSettings) {
+                window.updateGameAudioSettings(bToggle, bVol, sToggle, sVol);
+            }
+        }
+
+        function confirmResetData() {
+            if (confirm("🚨 경고! 정말로 모든 데이터(돈, 농장, 친구 등)를 초기화하시겠습니까?\n이 작업은 복구할 수 없습니다!")) {
+                socket.emit('resetData');
+                localStorage.removeItem('kiwi_name');
+                localStorage.removeItem('kiwi_char');
+                alert("초기화가 완료되었습니다. 시작 화면으로 돌아갑니다.");
+                window.location.reload();
+            }
+        }
+
+        // 투기장 캐릭터 선택 로직
+        let tempArenaChar = "";
+        function selectArenaChar(charName) {
+            tempArenaChar = charName;
+            // 시각적 피드백 (간단히 Alert나 테두리 등 구현 생략)
+            alert(charName + " 선택됨! 입장 확정을 누르세요.");
+        }
+        function startArenaConfirm() {
+            if (!tempArenaChar) {
+                alert("캐릭터를 먼저 골라주세요!");
+                return;
+            }
+            document.getElementById('arenaCharSelect').style.display = 'none';
+            // 서버로 격투장 전용 캐릭터 변경 요청 (필요하다면)
+            socket.emit('changeCharacter', tempArenaChar);
+            // 전투 시작 효과음 재생 (game.js 함수 노출 필요, 일단 생략)
+        }
+    </script>
+</body>
+
+</html>

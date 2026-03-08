@@ -1,0 +1,22 @@
+{
+  "name": "the-kiwi",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "share": "npx localtunnel --port 3000",
+    "deploy": "gh-pages -d public"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "gh-pages": "^6.3.0",
+    "mongoose": "^9.2.4",
+    "socket.io": "^4.8.3"
+  }
+}
